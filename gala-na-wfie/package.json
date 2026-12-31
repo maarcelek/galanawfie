@@ -1,0 +1,10 @@
+{
+  "name": "gala-na-wfie",
+  "version": "1.0.0",
+  "description": "Gała na WF-ie: plastelinowa piłka w przeglądarce, mecz online 1 na 1",
+  "main": "server.js",
+  "scripts": { "start": "node server.js" },
+  "license": "ISC",
+  "dependencies": { "ws": "^8.18.0" },
+  "engines": { "node": ">=18" }
+}
