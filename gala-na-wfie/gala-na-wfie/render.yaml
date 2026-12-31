@@ -1,9 +1,0 @@
-services:
-  - type: web
-    name: gala-na-wfie
-    runtime: node
-    plan: free
-    region: frankfurt
-    buildCommand: npm install
-    startCommand: npm start
-    healthCheckPath: /health
