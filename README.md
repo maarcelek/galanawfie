@@ -5,7 +5,7 @@ Plastelinowa piłka na szkolnej sali gimnastycznej. Mecz z komputerem, trening i
 ## Publikacja na Render (tak jak Familiada)
 
 1. Na github.com utwórz nowe repozytorium, np. `gala-na-wfie`.
-2. Kliknij **Add file → Upload files** i przeciągnij **zawartość** tego folderu razem z folderem `public`. Kliknij **Commit changes**.
+2. Kliknij **Add file → Upload files** i wrzuć wszystkie pliki z tego folderu (nie ma w nim podfolderów). Kliknij **Commit changes**.
 3. Na render.com kliknij **New → Blueprint**, wybierz repozytorium i zatwierdź (**Apply**). Resztę Render odczyta z `render.yaml`.
 4. Po kilku minutach dostaniesz adres gry. Ten link wysyłasz znajomym.
 

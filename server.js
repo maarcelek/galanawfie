@@ -2,21 +2,19 @@
    Sam mecz leci wprost między graczami; przez serwer idzie tylko wtedy, gdy ich sieci nie pozwalają się połączyć. */
 const http = require('http'), fs = require('fs'), path = require('path'), zlib = require('zlib'), crypto = require('crypto');
 const { WebSocketServer } = require('ws');
-const PORT = process.env.PORT || 3000, PUB = path.join(__dirname, 'public');
+const PORT = process.env.PORT || 3000;
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.json': 'application/json', '.png': 'image/png', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml' };
 
-/* pliki czytamy raz na starcie: do wysłania jest tylko to, co jest na tej liście */
-const files = new Map();
-(function scan(dir) {
-  for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
-    const f = path.join(dir, e.name);
-    if (e.isDirectory()) { scan(f); continue; }
-    let body = fs.readFileSync(f);
-    const url = '/' + path.relative(PUB, f).split(path.sep).join('/');
-    if (url === '/index.html') body = Buffer.from(body.toString().replace('</title>', '</title>\n<script>window.WF_NET=1</script>'));
-    files.set(url, { body, gz: zlib.gzipSync(body), type: TYPES[path.extname(f)] || 'application/octet-stream', tag: '"' + crypto.createHash('sha1').update(body).digest('base64url').slice(0, 16) + '"' });
-  }
-})(PUB);
+/* Pliki czytamy raz na starcie i podajemy tylko te z listy. Gra leży albo w public/, albo luzem obok serwera (łatwiej wrzucić na GitHub). */
+const files = new Map(), MODS = ['ai', 'anim', 'cloth', 'core', 'keeper', 'kid', 'menu', 'net', 'online', 'sync', 'tricks', 'world'];
+const find = (...names) => { const f = names.map(n => path.join(__dirname, n)).find(n => fs.existsSync(n)); if (!f) { console.error('Brakuje pliku: ' + path.basename(names[0])); process.exit(1); } return f; };
+function add(url, file) {
+  let body = fs.readFileSync(file);
+  if (url === '/index.html') body = Buffer.from(body.toString().replace('</title>', '</title>\n<script>window.WF_NET=1</script>'));
+  files.set(url, { body, gz: zlib.gzipSync(body), type: TYPES[path.extname(url)], tag: '"' + crypto.createHash('sha1').update(body).digest('base64url').slice(0, 16) + '"' });
+}
+add('/index.html', find('index.html', 'public/index.html'));
+for (const m of MODS) add(`/js/${m}.js`, find(`${m}.js`, `js/${m}.js`, `public/js/${m}.js`));
 
 const server = http.createServer((req, res) => {
   const p = req.url.split('?')[0];
@@ -51,7 +49,7 @@ wss.on('connection', ws => {
   ws.on('message', (data, bin) => {
     if (++ws.n > 400) return; // licznik zerowany co sekundę
     const he = other(ws);
-    if (bin) { if (he && he.ws && he.ws.readyState === 1 && he.ws.bufferedAmount < 65536) he.ws.send(data, { binary: true }); return; }
+    if (bin) { if (he && he.ws && he.ws.readyState === 1 && he.ws.bufferedAmount < 3000) he.ws.send(data, { binary: true }); return; }
     let m; try { m = JSON.parse(data); } catch { return; }
     if (!m || typeof m !== 'object') return;
     if (m.t === 'sig' || m.t === 'r') { if (he) say(he.ws, { t: m.t, d: m.d }); return; }
