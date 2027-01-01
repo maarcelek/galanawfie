@@ -3,7 +3,7 @@ import {$} from './core.js';
 import {OPT,menuShow,menuOpen,menuScreen,seg,layout} from './menu.js';
 import {makeNet} from './net.js';
 
-const VER=3,KEY='wfNet'; // VER: podbij przy każdej zmianie w tym, co gracze sobie wysyłają
+const VER=6,KEY='wfNet'; // VER: podbij przy każdej zmianie w tym, co gracze sobie wysyłają
 let S={n:'',cfg:{n:4,mood:0,len:150}};try{const o=JSON.parse(localStorage[KEY]||'{}');if(typeof o.n==='string')S.n=o.n.slice(0,12);if(o.cfg&&[2,3,4,5].includes(o.cfg.n)&&[0,1,2].includes(o.cfg.mood)&&[90,150,240].includes(o.cfg.len))S.cfg=o.cfg}catch{}
 const save=()=>{try{localStorage[KEY]=JSON.stringify(S)}catch{}};
 const nick=()=>($('nk').value.replace(/\s+/g,' ').trim()||'').slice(0,12);
@@ -25,7 +25,7 @@ const join=()=>{const c=$('kod').value.toUpperCase().replace(/[^A-Z]/g,'');if(c.
 const sendCfg=()=>{if(N.peer)N.sendR({k:'cfg',cfg})};
 function setCfg(k,v){cfg={...cfg,[k]:v};S.cfg=cfg;save();if(k==='mood')A.mood(v);sendCfg();A.recast();draw()}
 /* gospodarz pokoju wybiera, czyj komputer liczy mecz: ten płynniejszy */
-function begin(){if(!N.peer||!his||oldV||seat())return;const mine=A.fps(),auth=hisFps>mine*1.3&&mine<50?1:0;mid=mid%250+1;const m={k:'start',cfg,auth,mid};N.sendR(m);launch(m)}
+function begin(){if(!N.peer||!his||oldV||seat())return;const mine=A.fps(),auth=(N.his.f||hisFps)>mine*1.3&&mine<50?1:0;mid=mid%250+1;const m={k:'start',cfg,auth,mid};N.sendR(m);launch(m)}
 function launch(m){cfg=m.cfg;mid=m.mid;again=[false,false];inGame=true;A.begin({cfg,mid,auth:m.auth===seat(),me:seat(),names:names()})}
 function leave(){N.leave();his='';busy=false;inGame=false;again=[false,false]}
 /* druga osoba zniknęła */
@@ -37,7 +37,7 @@ export function onlineInit(api){A=api;
   N=makeNet({room(r){busy=false;note('nst','');cfg=S.cfg;if(!r.i)A.mood(cfg.mood);menuShow('room',{from:'net'});draw()},
     peer(){N.sendR({k:'hi',v:VER,n:S.n,fps:A.fps()});if(!seat())sendCfg();draw()},left:gone,state:draw,
     err(t){busy=false;leave();if(menuScreen()!=='net')menuShow('net',{from:'main'});note('nst',t,1)},
-    fps:()=>A.fps(),u:ab=>A.u(ab),r(o){
+    fps:()=>A.fps(),diag:()=>A.diag(),u:ab=>A.u(ab),r(o){
       if(o.k==='hi'){his=String(o.n||'').slice(0,12)||'Ktoś';hisFps=+o.fps||60;oldV=o.v!==VER;A.blip(1);draw()}
       else if(o.k==='cfg'&&seat()){const c=o.cfg;if(c&&MODES[c.n]&&A.moods[c.mood]&&c.len>=30&&c.len<=600){const m=c.mood!==cfg.mood;cfg={n:c.n,mood:c.mood,len:c.len};if(m||!inGame)A.mood(cfg.mood);A.recast();draw()}}
       else if(o.k==='start'&&seat()&&o.cfg&&MODES[o.cfg.n]&&A.moods[o.cfg.mood])launch(o);

@@ -93,7 +93,7 @@ function chain(r,c,dt,n,first){
   for(let i=0;i<N-1;i++){const b=c.b[i];v1.copy(c.D[i]).applyQuaternion(q1);v2.copy(c.o[i+1]).sub(c.o[i]).normalize();b.quaternion.setFromUnitVectors(v1,v2).multiply(q1);q1.copy(b.quaternion);b.position.copy(c.o[i])}}
 
 function clothStep(rigs,dt,t){
-  for(const r of rigs){if(!r.root.visible)continue;if(r.fix)r.fix();const P=r.phys;if(!P||P.on===false)continue;if(!P.s){init(r);for(const j of P.j)j.hem=j.k.startsWith('hem')}const s=P.s;BO=P.far?1.35:1;
+  for(const r of rigs){if(!r.root.visible)continue;if(r.fix)r.fix();if(r.face)r.face(dt>0?min(dt,.2):0);const P=r.phys;if(!P||P.on===false)continue;if(!P.s){init(r);for(const j of P.j)j.hem=j.k.startsWith('hem')}const s=P.s;BO=P.far?1.35:1;
     if(!(dt>0)&&!s.first)continue; // pauza: zostaje ostatni układ
     pose8(r);const p=r.root.position,first=s.first||dt>.2||hypot(p.x-s.x,p.z-s.z)>.35+10*dt,d=max(1e-4,min(dt||H,.2)),n=max(1,Math.ceil(d/H-.01));
     const sp=hypot(p.x-s.x,p.z-s.z)/d;s.x=p.x;s.z=p.z;s.tm=(s.tm+d*(first?0:17+min(9,sp)*2.2))%6283.18;

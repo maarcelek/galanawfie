@@ -2,6 +2,7 @@ import * as T from 'three';
 import {mergeVertices,mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
+import {gpuInfo} from './perf.js';
 /* wspólny rdzeń: matematyka, scena, materiał plasteliny, lepienie prostych brył */
 const $=i=>document.getElementById(i),{sin,cos,abs,min,max,PI,hypot,atan2,floor}=Math;
 /* RND.f: gość w grze online przewiduje przebieg bez losowania (rozstrzyga gospodarz) */
@@ -11,14 +12,13 @@ const angLerp=(a,b,t)=>a+atan2(sin(b-a),cos(b-a))*t;
 
 /* ================= SCENA ================= */
 const R=new T.WebGLRenderer({canvas:$('c'),antialias:false,powerPreference:'high-performance'});
-/* Jaka to karta? GPU.lv = jakość na start (0-3), GPU.soft = przeglądarka rysuje bez karty graficznej.
+/* Jaka to karta? GPU.lv = jakość na start (0-3), GPU.soft = przeglądarka rysuje bez karty graficznej (js/perf.js). GPU.sv = szczebel, na którym ostatnio było płynnie.
    LOWPC: słaby komputer, więc postacie lepimy od razu z rzadszej siatki (szybsze wczytanie i dużo mniej trójkątów). */
 const GPU=(()=>{let n='';try{const g=R.getContext(),x=g.getExtension('WEBGL_debug_renderer_info');n=String(g.getParameter(x?x.UNMASKED_RENDERER_WEBGL:g.RENDERER))}catch{}
-  const soft=/swiftshader|llvmpipe|softpipe|basic render|software/i.test(n),weak=soft||/intel(?!.*arc)|\buhd\b|iris|hd graphics|mali|adreno|powervr|vega|radeon\(tm\) graphics|radeon graphics|radeon r[2-7]\b|radeon hd|radeon 5[0-9]0|\bmx ?\d{3}|geforce (gt|gtx) ?[4-9]\d\d|geforce gt |geforce 9\d\dm|quadro|nvs/i.test(n);
-  let o={},sv;try{o=JSON.parse(localStorage.wfOpt||'{}');sv=localStorage.wfGpu;if(sv)sv=JSON.parse(sv)}catch{}
-  let lv=weak?0:/apple/i.test(n)||!n||/^webkit|^mozilla/i.test(n)?2:3;if(sv&&sv.n===n&&sv.lv<lv)lv=sv.lv;if(matchMedia('(pointer:coarse)').matches)lv=min(lv,1);
-  return{n,soft,lv,q:o.q||'auto'}})();
-const LOWPC=GPU.q==='low'||GPU.q==='auto'&&GPU.lv===0;
+  let o={},sv=null;try{o=JSON.parse(localStorage.wfOpt||'{}');sv=JSON.parse(localStorage.wfPerf||'null');if(!sv||sv.n!==n||!(Date.now()-sv.t<6e8))sv=null}catch{}
+  const g=gpuInfo(n);if(matchMedia('(pointer:coarse)').matches)g.lv=min(g.lv,1);return{n,...g,sv,q:o.q||'auto'}})();
+const LOWPC=GPU.q==='low'||GPU.q==='auto'&&(GPU.lv===0||GPU.sv?.q===0);
+R.debug.checkShaderErrors=location.hash.includes('manual'); // sprawdzanie błędów czeka na każdy shader z osobna
 R.shadowMap.enabled=true;R.shadowMap.type=T.PCFSoftShadowMap;
 R.toneMapping=T.ACESFilmicToneMapping;R.toneMappingExposure=1.12;
 const S=new T.Scene();S.background=new T.Color('#2a1a10');
@@ -71,7 +71,7 @@ outgoingLight+=diffuseColor.rgb*float(SKIN)*vec3(1.1,.95,.85);
 #ifdef FLOOR
 if(uRefK>0.){vec4 rp=uRefPV*vec4(vWP.x,0.,vWP.z,1.);vec2 ru=rp.xy/rp.w*.5+.5;vec3 wn=normalize((vec4(normal,0.)*viewMatrix).xyz);ru+=wn.xz*vec2(.035,.05);
 float ct=clamp(dot(normalize(vViewPosition),normal),0.,1.),fr=.09+.91*pow(1.-ct,2.6);vec3 rc=vec3(0.);float ww=0.;
-for(int i=0;i<10;i++){float a=float(i)*2.39996,rr=sqrt((float(i)+.5)/10.)*(2.2+gWear*13.);vec3 q=texture2D(uRef,ru+vec2(cos(a),sin(a)*1.9)*rr*uRefPx).rgb;q=min(q,vec3(9.));float w=1./(1.+dot(q,vec3(.25)));rc+=q*w;ww+=w;}
+for(int i=0;i<10;i++){float a=float(i)*2.39996,rr=sqrt((float(i)+.5)/10.)*(2.2+gWear*13.);vec3 q=textureLod(uRef,ru+vec2(cos(a),sin(a)*1.9)*rr*uRefPx,0.).rgb;q=min(q,vec3(9.));float w=1./(1.+dot(q,vec3(.25)));rc+=q*w;ww+=w;}
 outgoingLight=outgoingLight*(1.-fr*.55)*.86+rc/ww*fr*uRefK*(1.-gWear*.6);}
 #endif
 #include <opaque_fragment>

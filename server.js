@@ -3,10 +3,10 @@
 const http = require('http'), fs = require('fs'), path = require('path'), zlib = require('zlib'), crypto = require('crypto');
 const { WebSocketServer } = require('ws');
 const PORT = process.env.PORT || 3000;
-const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.json': 'application/json', '.png': 'image/png', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml' };
+const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.json': 'application/json', '.png': 'image/png', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml', '.glb': 'model/gltf-binary' };
 
 /* Pliki czytamy raz na starcie i podajemy tylko te z listy. Gra leży albo w public/, albo luzem obok serwera (łatwiej wrzucić na GitHub). */
-const files = new Map(), MODS = ['ai', 'anim', 'cloth', 'core', 'keeper', 'kid', 'menu', 'net', 'online', 'sync', 'tricks', 'world'];
+const files = new Map(), MODS = ['ai', 'anim', 'cloth', 'core', 'keeper', 'kid', 'menu', 'meshy', 'net', 'online', 'perf', 'sync', 'tricks', 'world'];
 const find = (...names) => { const f = names.map(n => path.join(__dirname, n)).find(n => fs.existsSync(n)); if (!f) { console.error('Brakuje pliku: ' + path.basename(names[0])); process.exit(1); } return f; };
 function add(url, file) {
   let body = fs.readFileSync(file);
@@ -14,6 +14,8 @@ function add(url, file) {
   files.set(url, { body, gz: zlib.gzipSync(body), type: TYPES[path.extname(url)], tag: '"' + crypto.createHash('sha1').update(body).digest('base64url').slice(0, 16) + '"' });
 }
 add('/index.html', find('index.html', 'public/index.html'));
+/* modele postaci: gdy pliku nie ma, gra sama lepi postać */
+for (const m of ['kuba']) { const f = [`${m}.glb`, `models/${m}.glb`, `public/models/${m}.glb`].map(n => path.join(__dirname, n)).find(n => fs.existsSync(n)); if (f) add(`/models/${m}.glb`, f); else console.warn('Brakuje modelu: ' + m + '.glb'); }
 for (const m of MODS) add(`/js/${m}.js`, find(`${m}.js`, `js/${m}.js`, `public/js/${m}.js`));
 
 const server = http.createServer((req, res) => {

@@ -228,7 +228,7 @@ function kid(o){
   /* opis dla cloth.js. kość: [rodzaj, kość, rodzic, wektor od osi do końca]; łańcuch: węzły w układzie głowy + kości */
   const phys={f,hip:prof(0,.07)+.012*Q.bel,fat:fatty,arm:sx,j:[['hemF',0,pel,[0,-.2,0]],['hemB',1,pel,[0,-.2,0]],['hemL',2,pel,[0,-.2,0]],['hemR',3,pel,[0,-.2,0]],...(adult?[]:[['leg',4,lL,[0,-.21,0]],['leg',5,lR,[0,-.21,0]],['slv',6,sL,[0,-.16,0]],['slv',7,sR,[0,-.16,0]]]),[fatty?'belly':'front',8,tor,[0,0,0]],['back',9,tor,[0,0,0]]].map(([k,i,p,d])=>({k,b:sec[i],p,d})).concat(hb.slice(0,5).map((b,i)=>({k:['fringe','crown','nape','side','side'][i],b,p:head,d:[[0,-.06,.06],[0,.06,0],[0,-.05,-.03],[0,-.05,0],[0,-.05,0]][i]}))),
     c:tails.map(t=>({nd:t.nd,r:t.r,b:hb.slice(t.b0-1,t.b0+4)})),hair:[.146+gk,.15+gk,.158+gk]};setLod(0);
-  return{root,body,pel,tor,head,eyes,brow,setMouth,look,setLod,lid,aL,aR,eL,eR,lL,lR,kL,kR,fL,fR,sL,sR,fix,size,off:random()*9,phys}}
+  return{root,body,pel,tor,head,eyes,brow,setMouth,look,setLod,lid,aL,aR,eL,eR,lL,lR,kL,kR,fL,fR,sL,sR,fix,size,off:random()*9,phys,skl}}
 const ORD=r=>{for(const k of['tor','aL','aR','lL','lR'])r[k].rotation.order='XZY'};
 
 export {kid,ORD,CLAYS,sculpt,roll,endT,sst,Smin,Smax,Ell,Cone,HC};

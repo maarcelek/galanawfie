@@ -140,6 +140,7 @@ button:focus-visible{outline:4px solid #fff;outline-offset:3px}
 #keys div{display:flex;justify-content:space-between;gap:1.2em;padding:.36em 0;border-bottom:1px solid #fff1d62e}
 #keys dt{opacity:.9}#keys dd{margin:0;text-align:right}
 /* online */
+.lnk{align-self:flex-start;background:none;color:var(--yel);font:600 1.1em/1.2 "Baloo 2",sans-serif;padding:.2em 0;min-height:44px;text-decoration:underline;text-underline-offset:3px}
 .tx{width:100%;font:600 1.3em/1.2 "Baloo 2",sans-serif;color:var(--cream);background:#1a0c058f;border:0;border-radius:15px;box-shadow:inset 0 2px 5px #0006;padding:.45em .7em;min-height:46px;user-select:text;-webkit-user-select:text}
 #menu .tx:focus{outline:3px solid var(--yel);outline-offset:0}
 .tx::placeholder{color:#fff1d6;opacity:.45}
@@ -225,7 +226,7 @@ kbd{font:inherit;background:#0000001c;border-radius:7px;padding:0 7px}
 <div class="cta" data-i><button id="nnew" class="clay big1" data-r data-f>Załóż pokój</button></div>
 <div class="opt" data-i><h3><label for="kod">Masz kod od znajomego?</label></h3><div class="join"><input id="kod" type="text" class="tx code" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABCD" data-r><button id="njoin" class="clay" data-r>Dołącz</button></div></div>
 <p id="nst" class="note" role="status" data-i></p>
-<p class="note" data-i style="opacity:.6">Wersja 3</p>
+<p class="note" data-i style="opacity:.6">Wersja 6</p>
 </section>
 <section class="scr" id="s-room" aria-label="Pokój" hidden>
 <div class="head" data-i><button class="back" data-r><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 2 4 8l6 6"/></svg>Wyjdź z pokoju</button><h2>Pokój <span id="rcode"></span></h2></div>
@@ -252,6 +253,7 @@ kbd{font:inherit;background:#0000001c;border-radius:7px;padding:0 7px}
 <div id="t-game" data-i>
 <div class="opt"><h3 class="lab"><label for="vol">Głośność</label><span id="volv"></span></h3><input id="vol" type="range" min="0" max="100" step="5" data-r data-f></div>
 <div class="opt"><h3>Jakość grafiki</h3><div id="qual" aria-label="Jakość grafiki"></div><small id="qnt" hidden>Dokładniejsze postacie po odświeżeniu strony.</small></div>
+<div><button id="o-dg" class="lnk" data-r>Tnie się? Kopiuj diagnozę</button><p id="o-dt" class="note" style="user-select:text;-webkit-user-select:text;white-space:pre-line" hidden></p></div>
 <div class="opt"><h3>Oznaczenie Twojego gracza</h3><div id="ind" aria-label="Oznaczenie Twojego gracza"></div></div>
 <div><button class="sw" id="o-rep"><span>Powtórki goli</span><i></i></button>
 <button class="sw" id="o-sh"><span>Wstrząsy kamery</span><i></i></button>
@@ -260,7 +262,7 @@ kbd{font:inherit;background:#0000001c;border-radius:7px;padding:0 7px}
 <div id="t-keys" data-i hidden><div id="dev" aria-label="Urządzenie"></div><dl id="keys"></dl></div>
 </section>
 <section class="scr" id="s-pause" aria-label="Pauza" hidden>
-<h2 data-i>Pauza</h2><p id="pz-s" data-i></p><p id="pz-d" class="note" data-i></p>
+<h2 data-i>Pauza</h2><p id="pz-s" data-i></p><p id="pz-d" class="note" data-i></p><button id="pz-c" class="lnk" data-r data-i>Kopiuj diagnozę</button><p id="pz-t" class="note" style="user-select:text;-webkit-user-select:text;white-space:pre-line" hidden></p>
 <div class="lst"><span class="slab" aria-hidden="true"><i class="clay"></i></span><button id="pz-go" data-r data-i data-f>Graj dalej</button><button id="pz-re" data-r data-i>Od nowa</button><button id="pz-set" data-r data-i>Ustawienia</button><button id="pz-out" data-r data-i>Wyjdź do menu</button></div>
 </section>
 <section class="scr" id="s-end" aria-label="Koniec meczu" hidden>
@@ -289,9 +291,11 @@ import {onlineInit} from './js/online.js';
 import {pack,unpack,packIn,unpackIn} from './js/sync.js';
 import {coarse,GPU,LOWPC,GRADE,setLite,T,RND,mergeGeometries,mergeVertices,nextSeed,$,B,FL,M,PI,R,REFL,S,W,abs,angLerp,at,atan2,ball,between,box,cam,clamp,clayMat,clayT,clayTexture,cos,floor,hypot,lerp,lump,max,mesh,min,pick,pill,random,rnd,sin,tube} from './js/core.js';
 import {kid,ORD,CLAYS} from './js/kid.js';
+import {loadMeshy,wear} from './js/meshy.js';
 import {pose,setPos,animAfter,phRate} from './js/anim.js';
 import {clothStep} from './js/cloth.js';
 import {OPT,menuInit,menuShow,menuHide,menuOpen,menuPad,padSync,menuStep,menuPlace,menuCam,menuEnd,menuScreen,wipe,cast} from './js/menu.js';
+import {Tuner,rungs,startRung,pixelRatio,probeHz,gpuTimer,splitMaterials,verdict} from './js/perf.js';
 import {worldInit,worldStep,worldEvent} from './js/world.js';
 import {makeAI} from './js/ai.js';
 import {tricksInit,isTrick,trick,autoSide,trickStep,trickBall,chase,aiTrick,trickTick,trickOver} from './js/tricks.js';
@@ -405,6 +409,8 @@ const DEFS=[
  ['Kacper',1,0,{style:0,hair:'#2b1d16',bib,shorts:'#2f5f9a',num:9,size:1.04,fat:1.04,build:{sh:1.07,ch:1.05,arm:1.06,leg:1.04},skin:'#e3a57e',shoe:'#34343c',face:{jaw:1.05,nose:1.05,ear:1.1,iris:'#3f5f3a'}}]];
 /* ALL: wszyscy ulepieni (po 5 na klasę, pierwszy to bramkarz). P: tylko grający teraz, zawsze ta sama tablica.
    p.no = numer w drużynie (0 bramkarz, 1.. pole). SQ.n = ilu na ilu (razem z bramkarzem), SQ.mode = 'match' | 'training' (Ty i bramkarz 5C) */
+/* Kuba z pliku (Meshy) wczytuje się w tle podczas lepienia; bez pliku zostaje ulepiony. ?kuba=stary pokazuje dawnego */
+let KM=/[?&]kuba=stary/.test(location.search)?null:loadMeshy('./models/kuba.glb');
 const ALL=[],P=[],SQ={n:4,mode:'match'};for(const d of DEFS){await step1(ALL.length,'Lepię: '+d[0]);ALL.push(mk(...d))}
 const gkOf=t=>P.find(p=>p.team===t&&p.gk),fld=t=>P.filter(p=>p.team===t&&!p.gk);
 let allRigs=[];
@@ -415,6 +421,7 @@ await step1(10,'Lepię: wuefista');
 const mr={name:'Wuefista',rig:kid({adult:1,build:{sh:1.08},fat:1.3,size:1.3,style:5,hair:'#77716b',shirt:'#24518c',shorts:'#24518c',trim:'#fff6e6',shoe:'#fff6e6',skin:'#e6a37c',face:{nose:1.35,nl:1.15,ear:1.15,jaw:1.05,iris:'#5a7f9c'}}),x:0,z:-7.05,ang:0,sp:0,ph:0,act:'hips',at:0,sq:0,mood:0};
 const bench=[{style:2,hair:'#4a2a18',cast:1,shirt:'#7fb7d6',shorts:'#4b5563'},{style:6,hair:'#d9ad55',shirt:'#e0788a',shorts:'#5b4b8a',face:{girl:1,jaw:.93,nose:.85,nl:.85}},{style:7,hair:'#a5602a',glass:1,shirt:'#e6bb40',shorts:'#3c6e47'},{style:0,hair:'#1f1510',shirt:'#86b564',shorts:'#5a4032',skin:'#b87648',face:{iris:'#3a2417'}}];for(let i=0;i<4;i++){await step1(11+i,'Lepię: ławka rezerwowych');bench[i]={rig:kid({...bench[i],lq:1,size:.95}),x:[-4.4,-3.2,3,4.3][i],z:-7.55,ang:0,sp:0,ph:0,act:'sit',at:0,sq:0,mood:0}}
 
+if(KM){$('lt').textContent='Lepię: Kuba';const g=await Promise.race([KM,new Promise(r=>setTimeout(r,5000))]);if(g)wear(ALL[1].rig,g);if(g!==undefined)KM=null}
 for(const p of[...ALL,mr,...bench])ORD(p.rig);setSquad();window.SCT=performance.now()-t0sc;
 /* piłka */
 const bg=(()=>{const g=[lump(new T.IcosahedronGeometry(BR,5),'#fff6e6',.004,9)],I=new T.IcosahedronGeometry(1,0).attributes.position,seen=new Set;for(let i=0;i<I.count;i++){const v=new T.Vector3().fromBufferAttribute(I,i).normalize(),k=v.toArray().map(n=>n.toFixed(1)).join();if(seen.has(k))continue;seen.add(k);const c=new T.CylinderGeometry(.068,.075,.02,5);c.applyQuaternion(new T.Quaternion().setFromUnitVectors(new T.Vector3(0,1,0),v));c.translate(v.x*BR*.97,v.y*BR*.97,v.z*BR*.97);g.push(lump(c,'#2c2622',.002,9))}return mesh(g,B)})();
@@ -681,7 +688,11 @@ function endMenu(o){if(NET.on&&NET.auth)evq.push(['e',-1,o]);menuEnd({...o,me,na
 
 /* ================= RYSOWANIE ================= */
 S.matrixWorldAutoUpdate=false; // macierze całej sceny liczymy raz na klatkę w draw(), nie przy każdym przebiegu
-const RT=new T.WebGLRenderTarget(4,4,{type:T.HalfFloatType,samples:4}),comp=new EffectComposer(R,RT);
+/* Wygładzanie krawędzi (4 próbki na piksel) potrzebne jest tylko tam, gdzie rysuje się scena. Kolejne przebiegi to pełnoekranowe prostokąty,
+   więc dwa bufory, między którymi krążą, są zwykłe: ten sam obraz, a kilka razy mniej pamięci karty i przepisywania. */
+const RT=new T.WebGLRenderTarget(4,4,{type:T.HalfFloatType,samples:4,resolveDepthBuffer:false}),comp=new EffectComposer(R,new T.WebGLRenderTarget(4,4,{type:T.HalfFloatType,depthBuffer:false}));
+comp.swapBuffers=function(){const r=this.readBuffer;this.readBuffer=this.writeBuffer;this.writeBuffer=r===RT?this.renderTarget2:r};
+const compose=dt=>{comp.readBuffer=RT;comp.writeBuffer=comp.renderTarget1;comp.render(dt)};
 comp.addPass(new RenderPass(S,cam));
 const ao=new GTAOPass(S,cam,4,4);ao.updateGtaoMaterial({radius:.45,distanceExponent:1.4,thickness:1.2,scale:1.35,samples:12});ao.blendIntensity=.95;
 {const r=ao.render;ao.render=function(...a){const v=shafts.visible;shafts.visible=false;r.apply(this,a);shafts.visible=v}}comp.addPass(ao);
@@ -696,16 +707,16 @@ void main(){vec4 w=ip*vec4(u*2.-1.,texture2D(tD,u).x*2.-1.,1.);vec3 e=w.xyz/w.w,
 vec3 a=(vec3(-13.4,0.,-8.1)-cp)/d,b=(vec3(13.4,9.4,9.)-cp)/d,lo=min(a,b),hi=max(a,b);float t0=max(max(max(lo.x,lo.y),lo.z),0.),t1=min(min(min(hi.x,hi.y),hi.z),L);
 if(t1<=t0){gl_FragColor=vec4(0.);return;}
 float ig=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715)))),st=(t1-t0)/26.,s=0.;
-for(int i=0;i<26;i++){vec3 p=cp+d*(t0+st*(float(i)+ig));vec4 q=sm*vec4(p,1.);if(q.x>0.&&q.x<1.&&q.y>0.&&q.y<1.)s+=step(q.z-.003,unpackRGBAToDepth(texture2D(tS,q.xy)))*(.55+.7*ns(p))*mix(1.25,.7,clamp(p.y/8.,0.,1.));}
+for(int i=0;i<26;i++){vec3 p=cp+d*(t0+st*(float(i)+ig));vec4 q=sm*vec4(p,1.);if(q.x>0.&&q.x<1.&&q.y>0.&&q.y<1.)s+=step(q.z-.003,unpackRGBAToDepth(textureLod(tS,q.xy,0.)))*(.55+.7*ns(p))*mix(1.25,.7,clamp(p.y/8.,0.,1.));}
 float c=dot(d,-sd),g=.55,ph=(1.-g*g)/pow(1.+g*g-2.*g*c,1.5)*.5+.28;gl_FragColor=vec4(fc*s*st*fog*ph,(t1-t0)*fog*.12);}`});
   this.mix=new T.ShaderMaterial({uniforms:{tC:{value:null},tV:{value:null},tD:{value:null},fc:{value:new T.Color()},nf:{value:new T.Vector2(.3,90)},fo:{value:15},ap:{value:1},nk:{value:1},px:{value:new T.Vector2()},vp:{value:new T.Vector2()}},vertexShader:VS,fragmentShader:`
 #include <packing>
 varying vec2 u;uniform sampler2D tC,tV,tD;uniform vec3 fc;uniform vec2 nf,px,vp;uniform float fo,ap,nk;
-float dz(vec2 p){return -perspectiveDepthToViewZ(texture2D(tD,p).x,nf.x,nf.y);}
+float dz(vec2 p){return -perspectiveDepthToViewZ(textureLod(tD,p,0.).x,nf.x,nf.y);}
 float coc(float z){float c=(z-fo)/z*ap;c=c<0.?c*nk:max(0.,c-.03);return clamp(c,-1.,1.);}
-vec4 vv(vec2 p){vec4 s=vec4(0.);for(int y=0;y<4;y++)for(int x=0;x<4;x++)s+=texture2D(tV,p+(vec2(x,y)-1.5)*vp);return s/16.;}
+vec4 vv(vec2 p){vec4 s=vec4(0.);for(int y=0;y<4;y++)for(int x=0;x<4;x++)s+=textureLod(tV,p+(vec2(x,y)-1.5)*vp,0.);return s/16.;}
 void main(){float c0=coc(dz(u)),r0=abs(c0);vec3 c=texture2D(tC,u).rgb;float w=1.;
- for(int i=0;i<36;i++){float a=float(i)*2.39996,r=sqrt((float(i)+.5)/36.);vec2 o=vec2(cos(a),sin(a))*r;vec2 p=u+o*px;float cs=coc(dz(p)),k=cs>c0+.02?min(abs(cs),r0):abs(cs);float m=smoothstep(r-.12,r+.02,k);vec3 q=min(texture2D(tC,p).rgb,vec3(14.));float b=m*(1.+min(dot(q,vec3(.12)),1.5));c+=q*b;w+=b;}
+ for(int i=0;i<36;i++){float a=float(i)*2.39996,r=sqrt((float(i)+.5)/36.);vec2 o=vec2(cos(a),sin(a))*r;vec2 p=u+o*px;float cs=coc(dz(p)),k=cs>c0+.02?min(abs(cs),r0):abs(cs);float m=smoothstep(r-.12,r+.02,k);vec3 q=min(textureLod(tC,p,0.).rgb,vec3(14.));float b=m*(1.+min(dot(q,vec3(.12)),1.5));c+=q*b;w+=b;}
  c/=w;vec4 v=vv(u);c=c*(1.-clamp(v.a,0.,.35))+v.rgb+fc*v.a*.06;gl_FragColor=vec4(c.r>=0.&&c.r<99.?c.r:.1,c.g>=0.&&c.g<99.?c.g:.1,c.b>=0.&&c.b<99.?c.b:.1,1.);}`});
   this.q=new FullScreenQuad();this.rt=new T.WebGLRenderTarget(4,4,{type:T.HalfFloatType})}
  setSize(w,h){this.rt.setSize(w>>1,h>>1);this.vp=[2/w,2/h];this.as=h/w}
@@ -720,18 +731,19 @@ function reflect(){if(ql<2){REFL.uRefK.value=0;return}rcam.fov=cam.fov;rcam.aspe
   const hid=[FLM,shafts,gol,mark,ring,GKC.guide],vis=hid.map(o=>o.visible);hid.forEach(o=>o.visible=false);if(lodS)setLods(1);REFL.uRefK.value=0;R.setRenderTarget(refRT);R.clear();R.render(S,rcam);R.setRenderTarget(null);hid.forEach((o,i)=>o.visible=vis[i]);if(lodS)setLods(0);
   REFL.uRefPV.value.multiplyMatrices(rcam.projectionMatrix,rcam.matrixWorldInverse);REFL.uRefK.value=.7}
 const bloom=new UnrealBloomPass(new T.Vector2(4,4),.34,.8,.95);comp.addPass(bloom);comp.addPass(new OutputPass());
+for(const t of[film.rt,ao.gtaoRenderTarget,ao.pdRenderTarget,bloom.renderTargetBright,...bloom.renderTargetsHorizontal,...bloom.renderTargetsVertical])t.depthBuffer=false; // pełnoekranowe przebiegi nie używają głębi
 const lens=new ShaderPass({uniforms:{tDiffuse:{value:null},px:{value:new T.Vector2()},f:{value:.5},amt:{value:1},tm:{value:0},sh:{value:GR.sh},hl:{value:GR.hl},fl:{value:1}},vertexShader:'varying vec2 u;void main(){u=uv;gl_Position=vec4(position.xy,0.,1.);}',
  fragmentShader:`varying vec2 u;uniform sampler2D tDiffuse;uniform vec2 px;uniform float f,amt,tm,fl;uniform vec3 sh,hl;
 float h(vec2 p){return fract(sin(dot(p,vec2(12.9,78.2))+tm)*43758.5);}
 void main(){float d=abs(u.y-f);float b=smoothstep(.2,.62,d)*amt;vec3 c=texture2D(tDiffuse,u).rgb;
-if(b>.02){float w=1.;for(int i=0;i<22;i++){float a=float(i)*2.39996,r=sqrt((float(i)+.5)/22.);vec3 s=texture2D(tDiffuse,u+vec2(cos(a),sin(a))*r*b*px).rgb;float k=1.+dot(s,vec3(.6));c+=s*k;w+=k;}c/=w;}
-vec3 st=vec3(0.);for(int i=1;i<13;i++){float o=float(i)*.017;float k=exp(-float(i)*.2);st+=(max(texture2D(tDiffuse,u+vec2(o,0.)).rgb-.93,0.)+max(texture2D(tDiffuse,u-vec2(o,0.)).rgb-.93,0.))*k;}
+if(b>.02){float w=1.;for(int i=0;i<22;i++){float a=float(i)*2.39996,r=sqrt((float(i)+.5)/22.);vec3 s=textureLod(tDiffuse,u+vec2(cos(a),sin(a))*r*b*px,0.).rgb;float k=1.+dot(s,vec3(.6));c+=s*k;w+=k;}c/=w;}
+vec3 st=vec3(0.);for(int i=1;i<13;i++){float o=float(i)*.017;float k=exp(-float(i)*.2);st+=(max(textureLod(tDiffuse,u+vec2(o,0.),0.).rgb-.93,0.)+max(textureLod(tDiffuse,u-vec2(o,0.),0.).rgb-.93,0.))*k;}
 c+=st*vec3(.55,.75,1.25)*fl;float l=dot(c,vec3(.3,.59,.11));c*=mix(sh,hl,smoothstep(.12,.7,l));c=mix(vec3(dot(c,vec3(.3,.59,.11))),c,.93);c=mix(c,c*c*(3.-2.*c),.38);
 vec2 v=u-.5;c*=1.-dot(v,v)*.95;c+=(h(u*900.)-.5)*.022;gl_FragColor=vec4(c,1.);}`});comp.addPass(lens);
 /* jakość 0: bez post-processingu, jedno światło rzuca cień, proste materiały. rs = skala rozdzielczości, schodzi sama, gdy dalej jest za wolno */
-let lodS=null,ql=3,rs=1,lite=false;const antiL=()=>{if(lite===(ql===0))return;lite=ql===0;setLite(lite);lamp.castShadow=!lite;R.shadowMap.type=lite?T.PCFShadowMap:T.PCFSoftShadowMap;sun.shadow.mapSize.setScalar(lite?1024:2048);sun.shadow.map?.dispose();sun.shadow.map=null;lodS=null;if(lite)comp.renderTarget1.dispose(),comp.renderTarget2.dispose()};
-function size(){antiL();fill.intensity=lite?MOOD[mood].env*7:0;GRADE.gSh.value.copy(GR.sh);GRADE.gHl.value.copy(GR.hl);const w=innerWidth,h=innerHeight,pr=[.9*rs,.85,1,1.5][ql];R.setPixelRatio(min(devicePixelRatio,pr));R.setSize(w,h,false);comp.setPixelRatio(min(devicePixelRatio,pr));comp.setSize(w,h);ao.enabled=film.enabled=ql>1;shafts.visible=ql===1;refRT.setSize(floor(w*R.getPixelRatio()*.5),floor(h*R.getPixelRatio()*.5));REFL.uRefPx.value.set(1/(w*.5),1/(h*.5)).multiplyScalar(w/1600);bloom.enabled=ql>0;lens.uniforms.px.value.set(.011*h/w,.011);cam.aspect=w/h;cam.updateProjectionMatrix()}
-addEventListener('resize',size);
+let lodS=null,ql=3,rs=1,lite=false;const antiL=()=>{if(lite===(ql===0))return;lite=ql===0;setLite(lite);lamp.castShadow=!lite;R.shadowMap.type=lite?T.PCFShadowMap:T.PCFSoftShadowMap;sun.shadow.mapSize.setScalar(lite?1024:2048);sun.shadow.map?.dispose();sun.shadow.map=null;lodS=null;if(lite)for(const t of[RT,comp.renderTarget1,comp.renderTarget2,refRT,film.rt,ao.normalRenderTarget,ao.gtaoRenderTarget,ao.pdRenderTarget,bloom.renderTargetBright,...bloom.renderTargetsHorizontal,...bloom.renderTargetsVertical])t.dispose()};
+function size(){antiL();fill.intensity=lite?MOOD[mood].env*7:0;GRADE.gSh.value.copy(GR.sh);GRADE.gHl.value.copy(GR.hl);const w=innerWidth,h=innerHeight,pr=pixelRatio(ql,rs,w,h,devicePixelRatio);R.setPixelRatio(pr);R.setSize(w,h,false);if(!lite){comp._pixelRatio=pr;comp.setSize(w,h);RT.setSize(comp.renderTarget1.width,comp.renderTarget1.height)}ao.enabled=film.enabled=ql>1;shafts.visible=ql===1;refRT.setSize(floor(w*R.getPixelRatio()*.5),floor(h*R.getPixelRatio()*.5));REFL.uRefPx.value.set(1/(w*.5),1/(h*.5)).multiplyScalar(w/1600);bloom.enabled=ql>0;lens.uniforms.px.value.set(.011*h/w,.011);cam.aspect=w/h;cam.updateProjectionMatrix()}
+let rzT=0;addEventListener('resize',()=>{size();clearTimeout(rzT);rzT=setTimeout(retune,300)});
 
 const cp=new T.Vector3(0,9,18),ct=new T.Vector3(),tp=new T.Vector3(),tt=new T.Vector3(),tv=new T.Vector3();
 function camera(dt,cut){const asp=cam.aspect,nar=clamp(1.65/asp,1,1.9);let f=30,k=3.2,blur=1;
@@ -748,7 +760,7 @@ const GKC=keeperInit({P,bl,inp,SQ,LX,GW,BR,act,move,say,snd,kickBall,setCtl,bg,t
 /* w menu i na końcu meczu drugi plan jest rozmyty, więc wystarcza mu rzadsza siatka */
 const setLods=k=>{const m=(st==='menu'||st==='end')&&!window.CAMO;for(const p of LIVE)p.rig.setLod(k||m&&p.z<-1.8?1:0)};
 if(LOWPC)S.traverse(o=>{if(o.isMesh&&!o.isSkinnedMesh&&!o.isInstancedMesh&&o.parent===S&&o.geometry.index&&o.geometry.attributes.color&&o.geometry.index.count>6e3&&!HALL.balls.includes(o)&&o!==HALL.trees){const g=coarse(o.geometry,.05);if(g.index.count<o.geometry.index.count*.8)o.geometry=g}});
-let shN=0,boilN=-1,lastSt='',clk=-1;
+let shN=0,boilN=-1,lastSt='',clk=-1;const hu={n:'',s:-1,c:-1}; // hu: co już stoi w rogu ekranu
 /* stan postaci pomiędzy dwoma krokami */
 const MIX=['x','z','sp','ph','lean','acc','jk'];
 function mixS(o,a,b,f){Object.assign(o,a);for(const c of MIX)if(c in a)o[c]=lerp(a[c],b[c],f);o.ang=angLerp(a.ang,b.ang,f);if(abs(b.ph-a.ph)>9)o.ph=b.ph;if(a.ta!==undefined&&b.act===a.act)o.ta=angLerp(a.ta,b.ta,f);if(b.act===a.act&&b.at>=a.at)o.at=lerp(a.at,b.at,f);return o}
@@ -778,8 +790,8 @@ function draw(dt,f){
   if(crumbs.visible=cr.some(c=>c.l>0)){cr.forEach((c,i)=>{const s=c.l>0?c.s*min(1,c.l*3):0;cm.makeScale(s,s*.85,s).setPosition(c.x,c.y,c.z);crumbs.setMatrixAt(i,cm)});crumbs.instanceMatrix.needsUpdate=true}
   GKC.draw(dt,perf);camera(dt,st!==lastSt&&(st==='replay'||lastSt==='replay'||lastSt===''));lastSt=st;cam.updateMatrixWorld();
   pv.set(bp[0],.6,bp[2]).project(cam);lens.uniforms.f.value=st==='menu'||st==='end'?.5:lerp(lens.uniforms.f.value,clamp(.5+pv.y*.5,.3,.65),.08);lens.uniforms.tm.value=floor(perf*12)%60;
-  if(st==='play'||st==='ready'){const s=max(0,Math.ceil(left));if(s!==clk){clk=s;$('clock').textContent=golden?'Złoty gol':`${floor(s/60)}:${String(s%60).padStart(2,'0')}`;$('clock').classList.toggle('hot',golden||s<=10);drawClock(1-left/dur)}$('wn').textContent=ctl.name;$('st').style.width=ctl.stam*100+'%';$('pw').style.width=charge*100+'%';$('who').classList.toggle('ch',charge>0)}
-  drawBubs(dt);weather(dt,perf);R.shadowMap.autoUpdate=false;R.shadowMap.needsUpdate=!lite||(shN^=1)===1||dt>.03;S.updateMatrixWorld();if(!window.NODRAW){if(lite){R.setRenderTarget(null);R.render(S,cam)}else{reflect();comp.render(dt)}}if(ip)bg.quaternion.copy(iqN)}
+  if(st==='play'||st==='ready'){const s=max(0,Math.ceil(left));if(s!==clk){clk=s;$('clock').textContent=golden?'Złoty gol':`${floor(s/60)}:${String(s%60).padStart(2,'0')}`;$('clock').classList.toggle('hot',golden||s<=10);drawClock(1-left/dur)}if(hu.n!==ctl.name)$('wn').textContent=hu.n=ctl.name;const a=Math.round(ctl.stam*100),b=Math.round(charge*100);if(hu.s!==a)$('st').style.width=(hu.s=a)+'%';if(hu.c!==b){$('pw').style.width=(hu.c=b)+'%';$('who').classList.toggle('ch',b>0)}}
+  drawBubs(dt);weather(dt,perf);R.shadowMap.autoUpdate=false;R.shadowMap.needsUpdate=!lite||(shN^=1)===1||dt>.03;S.updateMatrixWorld();if(!window.NODRAW){if(lite){R.info.render.frame++;R.setRenderTarget(null);R.render(S,cam)}else{reflect();compose(dt)}}if(ip)bg.quaternion.copy(iqN)}
 
 /* ================= STEROWANIE ================= */
 const K={};const J={x:0,z:0,id:null,s:false,p:false};
@@ -789,7 +801,7 @@ addEventListener('keydown',e=>{if(!$('menu').hidden)return;if(GK.includes(e.code
 addEventListener('keyup',e=>K[e.code]=false);addEventListener('blur',()=>{for(const k in K)K[k]=false});
 const skipRep=()=>{if(NET.on){if(rp<20)return;ON.N.sendR({k:'skip'})}if(!guest())rp=1e4};
 function togglePause(far){if(st==='menu'||st==='end')return;if(NET.on&&far!==true)ON.N.sendR({k:paused?'go':'pz'});if(far===true)NET.pz=ON.his();else NET.pz='';if(paused){paused=false;menuHide();hudShow(st!=='replay');$('pause').hidden=false;$('rep').hidden=st!=='replay';return}
-  paused=true;for(const k in K)K[k]=false;$('ping').hidden=$('pause').hidden=$('touch').hidden=$('ballb').hidden=$('hint').hidden=$('who').hidden=true;$('msg').hidden=$('rep').hidden=true;$('pz-s').textContent=isT()?`Trening, gole ${tr.g}, strzały ${tr.n}`:`5B ${score[0]} : ${score[1]} 5C`;$('pz-re').hidden=NET.on;$('pz-out').textContent=NET.on?'Wyjdź z meczu':'Wyjdź do menu';if(NET.on)$('pz-s').textContent=NET.pz?`Pauza gracza ${NET.pz}, wynik ${score[0]} : ${score[1]}`:`Zatrzymane u Was obojga, wynik ${score[0]} : ${score[1]}`;if(NET.on){const N=ON.N,h=N.his.f;$('pz-d').textContent=`${N.direct?'Połączenie bezpośrednie':'Połączenie przez serwer'}, ${Math.round(N.rtt)} ms. Płynność: Ty ${Math.round(fpsA)}, ${ON.his()} ${h??'?'} kl./s.`}else $('pz-d').textContent='';menuShow('pause')}
+  paused=true;for(const k in K)K[k]=false;$('ping').hidden=$('pause').hidden=$('touch').hidden=$('ballb').hidden=$('hint').hidden=$('who').hidden=true;$('msg').hidden=$('rep').hidden=true;$('pz-s').textContent=isT()?`Trening, gole ${tr.g}, strzały ${tr.n}`:`5B ${score[0]} : ${score[1]} 5C`;$('pz-re').hidden=NET.on;$('pz-out').textContent=NET.on?'Wyjdź z meczu':'Wyjdź do menu';if(NET.on)$('pz-s').textContent=NET.pz?`Pauza gracza ${NET.pz}, wynik ${score[0]} : ${score[1]}`:`Zatrzymane u Was obojga, wynik ${score[0]} : ${score[1]}`;if(NET.on){const N=ON.N,h=N.his.f;$('pz-d').textContent=`${N.direct?'Połączenie bezpośrednie':'Połączenie przez serwer'}, ${Math.round(N.rtt)} ms. Płynność: Ty ${Math.round(fpsA)}, ${ON.his()} ${h??'?'} kl./s.`}else $('pz-d').textContent=`Płynność: ${Math.round(fpsA)} kl./s.`;$('pz-t').hidden=true;menuShow('pause')}
 $('pause').onclick=e=>{e.currentTarget.blur();togglePause()};$('ballb').onclick=e=>{e.currentTarget.blur();trNew()};
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&!paused)togglePause()});
 {const j=$('joy'),n=$('nub'),mv=e=>{const r=j.getBoundingClientRect(),dx=(e.clientX-r.left-64)/52,dy=(e.clientY-r.top-64)/52,l=max(1,hypot(dx,dy));J.x=dx/l;J.z=dy/l;J.full=hypot(dx,dy)>1.05;n.style.transform=`translate(${J.x*44}px,${J.z*44}px)`};
@@ -811,7 +823,7 @@ function input(){let x=(K.KeyD||K.ArrowRight?1:0)-(K.KeyA||K.ArrowLeft?1:0),z=(K
   const l=max(1,hypot(x,z));inp.x=x/l;inp.z=z/l;inp.run=!!run;inp.shoot=!!s;if(p&&!inp.pass)eTap=true;inp.pass=!!p;inp.feint=!!fe}
 
 /* ---- menu (js/menu.js) ---- */
-const quality=()=>{ql={auto:GPU.lv,low:0,mid:2,high:3}[OPT.q];rs=1;ft=fn=0;ftW=1;size()};
+const quality=()=>{ft=fn=0;tunerLoad()};
 /* menu główne: cała dziesiątka w P, żeby mogli wbiegać i wybiegać; SQ.n pamięta wybór gracza */
 function menuPose(){st='menu';paused=false;hudShow(false);$('msg').hidden=$('rep').hidden=true;gol.visible=false;say(null);setSquad(5);SQ.n=OPT.n;recOn=false;rec=[];ipOn=false;bl.own=null;bl.sq=0;mr.mood=0;mr.sp=0;for(const b of bench){b.clap=false;b.mood=0}for(const c of cr)c.l=0;menuPlace();lastSt='';shake=0}
 /* przed zwykłym wejściem: przy otwartym menu pad steruje menu, a po jego zamknięciu czekamy, aż wciśnięty przycisk puści */
@@ -822,14 +834,15 @@ function menuInput(){let g;try{g=[...navigator.getGamepads()].find(Boolean)}catc
 const NETUI={};menuInit({net:NETUI,lowpc:LOWPC,ALL,mr,levels:LV.map(l=>l[0]),moods:MOOD.map(m=>m.n),st:()=>st,n:()=>SQ.n,mode:()=>SQ.mode,empty,audio,quality,newBall:trNew,vol:setVol,lev:v=>lev=v,mood:setMood,
   start:m=>{if(st==='menu'||m!=='match')SQ.n=OPT.n;start(m)},resume:togglePause,quit(){netStop();menuPose();menuShow('main')},bl(x,z){bl.x=x;bl.z=z;bl.y=BR;bl.vx=bl.vz=bl.vy=0},
   blip(k){if(k===0)tone(430,470,.05,.025,'triangle');else if(k===1){tone(210,130,.08,.12);tone(620,760,.06,.03,'triangle')}else{tone(170,80,.12,.2);hiss(500,2,.07,.08)}}});
-setMood(OPT.mood);lev=OPT.lev;if(GPU.soft)$('gpw').hidden=false;ql={auto:GPU.lv,low:0,mid:2,high:3}[OPT.q];
+setMood(OPT.mood);lev=OPT.lev;if(GPU.soft)$('gpw').hidden=false;
 /* ================= MECZ ONLINE =================
    Jeden komputer (NET.auth) liczy mecz i po każdym kroku wysyła cały stan. Drugi nie czeka na niego: liczy ten sam krok od razu
    u siebie, a gdy przyjdzie prawdziwy stan, cofa się do niego i powtarza swoje niepotwierdzone jeszcze ruchy (reconcile).
    Drobna różnica nie przeskakuje na ekranie, tylko wygasa (ex, ez, ea, BE). */
+let recMs=0,recN=0; // recMs: średni czas powtarzania kroków [ms]; wolny procesor robi to rzadziej, żeby nie wpaść w spiralę
 let acked=0,QI=[],PND=[],iq=0,lastQ=0,ack=0,tick=0,seen=0,snapIn=null,lowQ=99,qn=0,eC=false,tC=null,sentT=0,stall=false,fpsA=60,awake=0;const BE=[0,0,0];
 const q7=v=>Math.round(v*127)/127;
-const ON=onlineInit({moods:MOOD.map(m=>m.n),mood:setMood,recast:()=>{if(menuScreen()==='room')cast()},blip:k=>k===2?tone(170,80,.12,.2):tone(620,760,.06,.03,'triangle'),fps:()=>fpsA,
+const ON=onlineInit({moods:MOOD.map(m=>m.n),mood:setMood,recast:()=>{if(menuScreen()==='room')cast()},blip:k=>k===2?tone(170,80,.12,.2):tone(620,760,.06,.03,'triangle'),fps:()=>fpsA,diag,
   begin(m){wipe(()=>{menuHide();Object.assign(NET,{on:true,auth:m.auth,mid:m.mid});lev=1;setMood(m.cfg.mood);SQ.n=m.cfg.n;QI=[];PND=[];iq=lastQ=ack=tick=seen=acked=NET.pk=0;snapIn=null;lowQ=99;qn=0;eC=false;tC=null;evq.length=0;stall=false;setSquad(SQ.n);seats(m.me,true,true);start()},$('menu'),true)},
   u(ab){if(!NET.on)return;const k=new Uint8Array(ab);if(k[1]!==NET.mid)return;
     if(k[0]===1&&!NET.auth){const t=new DataView(ab).getUint32(2);if(t>seen){seen=t;snapIn=ab}}
@@ -842,6 +855,7 @@ const ON=onlineInit({moods:MOOD.map(m=>m.n),mood:setMood,recast:()=>{if(menuScre
   alone(n){if(!NET.on||st==='end'||st==='menu')return false;const was=guest();sw(me);if(was){for(const p of P){p.ex=p.ez=p.ea=0;p.keep=p.keep||0;p.stam??=1}recOn=st==='play'||st==='ready'}NET.on=false;NET.auth=true;HUM[1-me]=false;SL[1-me].charge=0;stall=false;$('ping').hidden=$('lag').hidden=true;if(paused)$('pz-s').textContent=`${n}: poza grą. Możesz dograć mecz z komputerem.`;else msg0(`${n}: poza grą. Dogrywasz z komputerem.`,2600);return true}});
 Object.assign(NETUI,{again:()=>NET.on&&ON.again(),cfg:ON.cfg,leave:ON.leave,open:ON.open});
 function netStop(){ON.leave();NET.on=false;NET.auth=true;evq.length=0;stall=false;$('lag').hidden=$('ping').hidden=true;$('pz-re').hidden=false;$('pz-out').textContent='Wyjdź do menu';SQ.n=OPT.n;setSquad(SQ.n);seats(0,true,false);setMood(OPT.mood);lev=OPT.lev}
+$('pz-c').onclick=e=>diagCopy(e.currentTarget,$('pz-t'));
 if(window.WF_NET){$('gn').hidden=false;$('gn').onclick=()=>{tone(170,80,.12,.2);ON.open()}}
 /* wejście z tego kroku: do wysłania i do powtórzenia */
 const useIn=c=>{inp.x=c.x;inp.z=c.z;inp.run=c.run;inp.shoot=c.shoot;if(c.e)eTap=true;if(c.t)tTap={...c.t,t:.22};SL[cs].seq=c.q};
@@ -852,7 +866,7 @@ function netStep(){
     const c=QI.shift();if(c){ack=c.q;withS(1-me,()=>useIn(c))}
     snap();step(1/60);tick++;NET.dirty=true;return}
   const c={q:++iq,x:q7(inp.x),z:q7(inp.z),run:inp.run,shoot:inp.shoot,e:eTap,t:tTap?{a:tTap.a,d:tTap.d}:null};
-  if(snapIn)reconcile();PND.push(c);if(PND.length>45)PND.shift();
+  if(snapIn&&(recMs<2||now>=recN)){const t=performance.now();reconcile();const d=performance.now()-t;recMs=recMs*.8+d*.2;recN=now+recMs*.006}PND.push(c);if(PND.length>45)PND.shift();
   snap();RND.f=true;one(c);RND.f=false;NET.dirty=true}
 function one(c){eTap=eC;tTap=tC;useIn(c);step(1/60);eC=eTap;tC=tTap;eTap=false;tTap=null}
 const LIVEST=s=>s==='play'||s==='ready'||s==='goal';
@@ -870,29 +884,67 @@ function reconcile(){const g=unpack(snapIn,P);snapIn=null;const was=st,h=ctl,sT=
   P.forEach((p,i)=>{const o=O[i],x=o[0]-p.x,z=o[1]-p.z,far=hypot(x,z)>1.5;p.ex=far?0:x;p.ez=far?0:z;p.ea=far?0:atan2(sin(o[2]-p.ang),cos(o[2]-p.ang));if(p===ctl)NET.em=hypot(x,z)});NET.eb=hypot(B[0]-bl.x,B[1]-bl.y,B[2]-bl.z);
   const x=B[0]-bl.x,y=B[1]-bl.y,z=B[2]-bl.z,far=hypot(x,y,z)>2.2;BE[0]=far?0:x;BE[1]=far?0:y;BE[2]=far?0:z}
 /* raz na klatkę: poprawki wygasają, paczki lecą, pilnujemy, czy druga strona żyje */
-function netFrame(dt,ts){const N=ON.N;if(guest()){if(snapIn&&!paused&&(!LIVEST(st)||!LIVEST(STsnap())))apply(unpack(snapIn,P)),snapIn=null;const k=Math.exp(-dt*13);for(const p of P){p.ex*=k;p.ez*=k;p.ea*=k}for(let i=0;i<3;i++)BE[i]*=k;
-    const late=PND.length>N.base/16.7+8;if(NET.dirty&&(!late||ts-sentT>45)||ts-sentT>150){NET.dirty=false;sentT=ts;N.sendU(packIn(NET.mid,PND,seen))}}
+function netFrame(dt,ts){const N=ON.N,gap=N.direct||ts-sentT>28;/* przez serwer wysyłamy co drugi krok: darmowy serwer ma ułamek procesora */if(guest()){if(snapIn&&!paused&&(!LIVEST(st)||!LIVEST(STsnap())))apply(unpack(snapIn,P)),snapIn=null;const k=Math.exp(-dt*13);for(const p of P){p.ex*=k;p.ez*=k;p.ea*=k}for(let i=0;i<3;i++)BE[i]*=k;
+    const late=PND.length>N.base/16.7+8;if(NET.dirty&&gap&&(!late||ts-sentT>45)||ts-sentT>150){NET.dirty=false;sentT=ts;N.sendU(packIn(NET.mid,PND,seen))}}
   else{if(evq.length)N.sendR({k:'fx',m:NET.mid,l:evq.splice(0)});/* W drodze może być tylko tyle paczek, ile łącze mieści bez kolejki. Gdy nie nadąża, wysyłamy rzadziej, ale zawsze najświeższy stan. */
-    const fly=NET.pk-acked,room=Math.ceil((N.base+30)/16.7)+1;if(NET.dirty&&fly<=room||ts-sentT>(NET.dirty?200:100)){NET.dirty=false;sentT=ts;sw(me);const S_=[0,1].map(i=>i===me?{ctl,charge,swCD,eTap,tTap,inp}:SL[i]);N.sendU(pack({mid:NET.mid,tick:++NET.pk,ack,st,tm,left,golden,score,scorer,slots:S_,bl,mr,P}))}}
+    const fly=NET.pk-acked,room=Math.ceil((N.base+30)/16.7)+1;if(NET.dirty&&gap&&fly<=room||ts-sentT>(NET.dirty?200:100)){NET.dirty=false;sentT=ts;sw(me);const S_=[0,1].map(i=>i===me?{ctl,charge,swCD,eTap,tTap,inp}:SL[i]);N.sendU(pack({mid:NET.mid,tick:++NET.pk,ack,st,tm,left,golden,score,scorer,slots:S_,bl,mr,P}))}}
   const q=N.quiet,off=st!=='end'&&!paused&&q>1300;if(off!==stall){stall=off;$('lag').hidden=!off;if(off)$('lag').textContent=`Czekam na: ${ON.his()}`}
   if(st!=='end'&&q>(paused?90000:15000))N.lost(),ON.dead();
   if(ts-awake>400){awake=ts;const e=$('ping');e.textContent=N.rtt?`${Math.round(N.rtt)} ms${N.direct?'':', przez serwer'}${N.his.f<35?`, ${ON.his()} ${N.his.f} kl./s`:''}`:'';e.classList.toggle('bad',N.rtt>110)}}
 const STsnap=()=>['ready','play','goal','replay','end','menu'][new Uint8Array(snapIn)[10]];
 /* pierwszy ekran dopiero po pierwszej klatce, żeby było widać, jak menu wchodzi */
-requestAnimationFrame(()=>requestAnimationFrame(()=>{Object.assign(GAME,{menuStep,menuShow,togglePause,tr,ST,OPT,trReset,trNew,focus:()=>film.fo=menuCam.fo});if(st==='menu'){if(!(window.WF_NET&&ON.invited()))menuShow('main');lastSt=''}})); // lastSt='': kamera od razu w kadrze liczonym z ułożonym już panelem
+const firstScreen=()=>requestAnimationFrame(()=>requestAnimationFrame(()=>{Object.assign(GAME,{menuStep,menuShow,togglePause,tr,ST,OPT,trReset,trNew,focus:()=>film.fo=menuCam.fo});if(st==='menu'){if(!(window.WF_NET&&ON.invited()))menuShow('main');lastSt=''}})); // lastSt='': kamera od razu w kadrze liczonym z ułożonym już panelem
 
 /* ================= PĘTLA ================= */
-let last=0,acc=0,perf=0,ft=0,fn=0,ftW=1.5;
-function frame(ts){requestAnimationFrame(frame);const raw=(ts-last)/1000;last=ts;const dt=min(raw,NET.on?.15:.05);
+/* diagnoza: ostatnie 20 s gry, wpis na sekundę: [kl./s, najdłuższa klatka ms, procesor ms, ping, karta ms, nowe shadery, zacięcia] */
+const DG={l:[],a:0,w:0,c:0,t:0,g:0,gn:0,k:0,z:0,pn:0};
+function diagTick(raw,ms,gpu){const pn=R.info.programs.length;if(st==='menu'||st==='end'||paused||document.hidden){DG.a=DG.w=DG.c=DG.t=DG.g=DG.gn=DG.k=DG.z=0;DG.pn=pn;return}
+  DG.a++;DG.t+=raw;DG.c+=ms;DG.w=max(DG.w,raw);if(gpu!=null){DG.g+=gpu;DG.gn++}DG.k+=pn-DG.pn;DG.pn=pn;if(raw>.1)DG.z++;
+  if(DG.t>=1){DG.l.push([DG.a/DG.t,DG.w*1e3,DG.c/DG.a,NET.on?ON.N.rtt:0,DG.gn?DG.g/DG.gn:null,DG.k,DG.z]);if(DG.l.length>20)DG.l.shift();DG.a=DG.w=DG.c=DG.t=DG.g=DG.gn=DG.k=DG.z=0}}
+function diag(){const l=DG.l,m=(i,f)=>l.length?Math.round(f(...l.map(x=>x[i]))):null,av=(...a)=>a.reduce((x,y)=>x+y,0)/a.length,sum=(...a)=>a.reduce((x,y)=>x+y,0),r1=v=>+v.toFixed(1),gl_=l.filter(x=>x[4]!=null).map(x=>x[4]);
+  return{v:5,karta:GPU.n.slice(0,110),soft:GPU.soft,ig:GPU.ig,ekran:`${innerWidth}x${innerHeight}@${+devicePixelRatio.toFixed(2)}`,hz:Math.round(tuner.hz),co:tuner.d,rys:`${R.domElement.width}x${R.domElement.height}`,q:ql,auto:OPT.q==='auto',kl:m(0,av),klMin:m(0,min),dl:m(1,max),cpu:l.length?r1(av(...l.map(x=>x[2]))):null,gpu:gl_.length?r1(av(...gl_)):null,komp:m(5,sum),zac:m(6,sum),ping:m(3,av),pingMax:m(3,max),rola:NET.on?NET.auth?'liczy mecz':'gość':'gra sam'}}
+const cardName=n=>(n.match(/^ANGLE \([^,]*, (.*?)(?: \(0x\w+\))?(?: (Direct3D\w+|OpenGL|Vulkan)[^)]*)?\)?(, or similar)?$/)||[0,n]).slice(1).filter(Boolean).join(' ');
+const diagLine=(who,d)=>d?`${who} (${d.rola}): ${cardName(d.karta)}, okno ${d.ekran}, ${d.hz} Hz, rysuje ${d.rys}, jakość ${['niska','obniżona','średnia','wysoka'][d.q]}${d.auto?' (auto)':''}${d.co>1?`, co ${d.co}. odświeżenie`:''}. `+(d.kl==null?'Brak danych z gry.':`${d.kl} kl./s (najmniej ${d.klMin}), najdłuższa klatka ${d.dl} ms, zacięć ${d.zac}, procesor ${d.cpu} ms, karta ${d.gpu??'?'} ms, nowe shadery ${d.komp}${d.pingMax?`, ping ${d.ping} (max ${d.pingMax}) ms`:''}.`):`${who}: brak danych.`;
+const wniosek=()=>{const a=verdict(diag(),NET.on?ON.names()[me]:''),h=NET.on&&ON.N.his.d;if(!h)return a[1];const b=verdict(h,ON.his());return b[0]>a[0]?b[1]:a[0]?a[1]:'Wniosek: u obu graczy wszystko działa płynnie.'};
+const diagTxt=()=>['Gała na WF-ie, diagnoza (wersja 6)',diagLine(NET.on?ON.names()[me]:'Ten komputer',diag()),...(NET.on?[diagLine(ON.his(),ON.N.his.d),`Łącze: ${ON.N.direct?'bezpośrednie':'przez serwer'}, ${ON.N.path||'?'}, teraz ${Math.round(ON.N.rtt)} ms, najlepiej ${Math.round(ON.N.base)} ms.`]:[]),wniosek()].join('\n');
+async function diagCopy(e,out){const t=diagTxt();let ok=false;try{await navigator.clipboard.writeText(t);ok=true}catch{}out.hidden=false;out.textContent=ok?wniosek():t;const o=e.dataset.o??=e.textContent;e.textContent=ok?'Skopiowane, wklej w wiadomości':'Zaznacz i skopiuj tekst';setTimeout(()=>e.textContent=o,2500)}
+$('o-dg').onclick=e=>diagCopy(e.currentTarget,$('o-dt'));
+
+/* ---- dobór jakości w locie (rachunek w js/perf.js) ---- */
+const gt=gpuTimer(R),tuner=new Tuner({list:[{q:3,rs:1,px:1,c:1}],save:r=>{if(OPT.q==='auto')try{localStorage.wfPerf=JSON.stringify({n:GPU.n,q:r.q,rs:r.rs,t:Date.now()})}catch{}}});
+const ready={full:false,lite:false},making={};
+/* lista szczebli dla tego okna i wybranej jakości; rs i ql ustawia Tuner */
+function tunerLoad(keep){const L=rungs(OPT.q,innerWidth,innerHeight,devicePixelRatio);let i=0,top=0;if(OPT.q==='auto'){i=startRung(L,GPU.lv);if(GPU.lv===0)top=i;const k=keep?{q:ql,rs}:GPU.sv;if(k){const j=L.findIndex(r=>r.q===k.q&&r.rs<=k.rs);if(j>=0)i=keep?j:max(i,j)}}else if(keep)i=max(0,L.findIndex(r=>r.rs<=rs));tuner.load(L,i,top)}
+const retune=()=>{if(!window.NOQ&&tuner.hz)tunerLoad(true)};
+tuner.set=(q,r)=>{const k=q?'full':'lite';want=[q,r];if(ready[k]||!booted){ql=q;rs=r;size();if(booted&&q&&OPT.q==='auto'&&tuner.i>0)prep('lite');return}
+  tuner.hold=true;if(!q&&ql){rs=.5;size()}prep(k).then(()=>{tuner.hold=false;if(want[0]===q){ql=q;rs=r;size()}tuner.clear(700)})};
+let want=[3,1],booted=false;
+/* na chwilę wszystko w sali widoczne, żeby shadery i siatki rzeczy pokazywanych później (gol, dymki, deszcz, powtórka z bliska) były gotowe przed meczem */
+function allSeen(f){const h=[],c=[];S.traverse(o=>{if(!o.visible){h.push(o);o.visible=true}if(o.frustumCulled&&(o.isMesh||o.isPoints)){c.push(o);o.frustumCulled=false}});try{return f()}finally{for(const o of h)o.visible=false;for(const o of c)o.frustumCulled=true}}
+const mode3=l=>{setLite(l);lamp.castShadow=!l;R.shadowMap.type=l?T.PCFShadowMap:T.PCFSoftShadowMap};
+/* kompilacja w tle: przeglądarka robi ją w osobnych wątkach, a obraz na ekranie się nie zmienia */
+function prep(k){return making[k]??=(async()=>{const l=k==='lite',was=lite,P_=[];if(l!==was)mode3(l);R.setRenderTarget(l?null:RT);P_.push(allSeen(()=>R.compileAsync(S,cam)));R.setRenderTarget(null);if(l!==was)mode3(was);
+  if(!l)for(const last of[false,true]){const s=new T.Scene(),g=new T.PlaneGeometry(2,2);for(const p of comp.passes)if((p===lens)===last&&!(p instanceof OutputPass))for(const m of Object.values(p).flat())if(m?.isShaderMaterial)s.add(new T.Mesh(g,m));R.setRenderTarget(last?null:comp.renderTarget1);P_.push(R.compileAsync(s,cam));R.setRenderTarget(null)}
+  await Promise.race([Promise.all(P_),new Promise(r=>setTimeout(r,3e4))]);ready[k]=true})()}
+/* ekran wczytywania: shadery, a potem dwie prawdziwe klatki w maleńkim oknie (cienie, normalne, wysłanie siatek na kartę) */
+async function warm(){if(window.NODRAW){ready.full=ready.lite=true;return}$('lt').textContent='Rozgrzewam światła…';await new Promise(r=>setTimeout(r,document.hidden?0:20));const q=ql,r=rs,k=q?'full':'lite';if(q)ql=3;rs=.12;size();S.updateMatrixWorld();cam.updateMatrixWorld();await prep(k);
+  for(const l of[0,1]){setLods(l);allSeen(()=>{R.shadowMap.needsUpdate=true;if(!q){R.setRenderTarget(null);R.render(S,cam)}else{reflect();compose(.016)}})}lodS=null;ql=q;rs=r;size()}
+
+let last=0,acc=0,perf=0,ft=0,fn=0,lastR=0,rk=0;
+function frame(ts){requestAnimationFrame(frame);if(lastR)tuner.tickRaw(ts-lastR);lastR=ts;if(++rk%tuner.d)return; // szybki monitor, a karta nie nadąża: rysujemy równo co 2. albo 3. odświeżenie
+  const ts0=performance.now();const raw=(ts-last)/1000;last=ts;const dt=min(raw,NET.on?.15:.05);
   menuInput()||input();if(NET.on)netFrame(dt,ts);if(!paused&&!stall){perf+=dt;
     if(st==='replay'){rp+=dt*30;if(rp>=rec.length+8){if(guest())rp=rec.length+8;else after()}}
     else{acc+=dt;while(acc>=1/60){acc-=1/60;if(st==='menu'||st==='end'){now+=1/60;tm+=1/60;if(st==='menu')menuStep(1/60)}else if(NET.on)netStep();else{snap();step(1/60)}}}}
-  draw(paused?0:dt,min(1,acc*60));
-  /* za wolno? Jakość schodzi po sekundzie, a przy pokazie slajdów od razu na najniższą; wybór zostaje na następny raz */
-  if(!document.hidden&&raw<3){if(ftW>0)ftW-=raw;else{ft+=raw;fn++;if(ft>1){const fps=fpsA=fn/ft;ft=fn=0;if(fps<48&&!window.NOQ&&(ql===0?rs>.55:OPT.q==='auto')){if(ql===0)rs-=.15;else{ql=fps<26?0:ql-1;try{localStorage.wfGpu=JSON.stringify({n:GPU.n,lv:ql})}catch{}}ftW=1.2;size()}}}}}
-menuPose();size();drawClock(0);
-window.GAME={GPU,LOWPC,get ql(){return ql},get rs(){return rs},withS,evq,NET,HUM,SL,get me(){return me},ctlOf,get PND(){return PND},get QI(){return QI},ON,get paused(){return paused},get fps(){return fpsA},seats,GKC,get charge(){return charge},shoot,setMood,film,get ctl(){return ctl},set ctl(q){ctl=q},set eTap(v){eTap=v},R,S,pose,act,feint,trick,askTrick,bg,get st2(){return st},after,end,P,ALL,SQ,setSquad,gkOf,fld,bl,step,start,draw,inp,mr,get score(){return score},goal:goalScored,get st(){return st},set st(v){st=v},get rec(){return rec},set rp(v){rp=v},get rp(){return rp},set left(v){left=v},get left(){return left},set perf(v){perf=v},get perf(){return perf},cam,size,setQ(q){ql=q;size()}};
-requestAnimationFrame(t=>{last=t;draw(.016);$('load').remove();$('menu').hidden=false;if(!location.hash.includes('manual'))requestAnimationFrame(frame)});
+  gt.begin();draw(paused?0:dt,min(1,acc*60));gt.end();const cpu=performance.now()-ts0,gpu=gt.read();diagTick(raw,cpu,gpu);
+  if(!document.hidden&&raw<3){ft+=raw;fn++;if(ft>1){fpsA=fn/ft;ft=fn=0}if(!window.NOQ&&!tuner.hold&&!paused)tuner.feed(raw*1e3,cpu,gpu,st==='play')}}
+document.addEventListener('visibilitychange',()=>tuner.clear(800));
+splitMaterials(T,S);menuPose();tunerLoad();drawClock(0);
+window.GAME={diagTxt,diag,tuner,gt,ready,prep,DG,GPU,LOWPC,get ql(){return ql},get rs(){return rs},withS,evq,NET,HUM,SL,get me(){return me},ctlOf,get PND(){return PND},get QI(){return QI},ON,get paused(){return paused},get fps(){return fpsA},seats,GKC,get charge(){return charge},shoot,setMood,film,get ctl(){return ctl},set ctl(q){ctl=q},set eTap(v){eTap=v},R,S,pose,act,feint,trick,askTrick,bg,get st2(){return st},after,end,P,ALL,SQ,setSquad,gkOf,fld,bl,step,start,draw,inp,mr,get score(){return score},goal:goalScored,get st(){return st},set st(v){st=v},get rec(){return rec},set rp(v){rp=v},get rp(){return rp},set left(v){left=v},get left(){return left},set perf(v){perf=v},get perf(){return perf},cam,size,setQ(q){ql=q;size()}};
+await warm();booted=true;{const h=await probeHz();if(h>20)tuner.hz=h}tuner.clear(900);if(ql&&OPT.q==='auto'&&tuner.i>0)prep('lite');
+/* plik postaci przyszedł dopiero po starcie: podmiana w menu, żeby nie szarpnęła meczem */
+KM?.then(g=>{if(!g)return;const f=()=>{if(st!=='menu')return setTimeout(f,700);wear(ALL[1].rig,g);splitMaterials(T,S);if(lite)setLite(true);lodS=null;const k=lite?'lite':'full';delete making[k];prep(k)};f()});
+firstScreen();requestAnimationFrame(t=>{last=t;draw(.016);$('load').remove();$('menu').hidden=false;if(!location.hash.includes('manual'))requestAnimationFrame(frame)});
 </script>
 </body>
 </html>

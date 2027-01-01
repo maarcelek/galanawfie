@@ -6,7 +6,7 @@ const Q=new URLSearchParams(location.search),DBG={lag:+Q.get('lag')||0,jit:+Q.ge
 export function makeNet(H){ // H: room(kod,miejsce), peer(), u(ab), r(obj), left(), err(tekst), state()
   let ws,pc,du,dr,room=null,open=false,rs=0,rr=1,hold=new Map(),holdT=0,cand=[],alive=true,heard=0,rtt=0,rts=[],base=0,his={},wsT=0,retry=0,peer=false;
   const now=()=>performance.now();
-  const N={get rtt(){return rtt},get base(){return base||60},get his(){return his},get direct(){return du?.readyState==='open'},get peer(){return peer},get room(){return room},get quiet(){return peer?now()-heard:0},get online(){return ws?.readyState===1}};
+  const N={get rtt(){return rtt},get base(){return base||60},get his(){return his},get path(){return path},get direct(){return du?.readyState==='open'},get peer(){return peer},get room(){return room},get quiet(){return peer?now()-heard:0},get online(){return ws?.readyState===1}};
   const later=f=>{if(!DBG.lag&&!DBG.jit)f();else setTimeout(f,DBG.lag+Math.random()*DBG.jit)};
   const wsSend=o=>{if(ws?.readyState===1)ws.send(typeof o==='string'||o instanceof ArrayBuffer?o:JSON.stringify(o))};
   function link(first){return new Promise((ok,no)=>{const s=ws=new WebSocket(location.origin.replace(/^http/,'ws')+'/ws');s.binaryType='arraybuffer';let done=false;
@@ -27,7 +27,7 @@ export function makeNet(H){ // H: room(kod,miejsce), peer(), u(ab), r(obj), left
   function drop(){if(!peer)return;peer=false;shutRtc();H.left()}
   function gotU(ab){heard=now();const k=new Uint8Array(ab)[0];if(k===3){const b=new Uint8Array(ab.slice(0));b[0]=4;sendU(b.buffer)}else if(k===4){const t=now()-new DataView(ab).getFloat64(1);rts.push(t);base=base?Math.min(base+.5,t):t;if(rts.length>5)rts.shift();rtt=[...rts].sort((a,b)=>a-b)[rts.length>>1]}else H.u(ab)}
   function gotR(d){heard=now();if(!d||typeof d.n!=='number')return;if(d.n<rr)return;hold.set(d.n,d.o);flush();if(hold.size&&!holdT)holdT=setTimeout(()=>{holdT=0;if(hold.size){rr=Math.min(...hold.keys());flush()}},600)}
-  function flush(){while(hold.has(rr)){const o=hold.get(rr);hold.delete(rr++);if(o.k==='bye'){drop();return}if(o.k==='hb')his=o;else H.r(o)}}
+  function flush(){while(hold.has(rr)){const o=hold.get(rr);hold.delete(rr++);if(o.k==='bye'){drop();return}if(o.k==='hb')his={...his,...o};else H.r(o)}}
   function sendU(ab){if(DBG.loss&&Math.random()*100<DBG.loss)return;later(()=>{if(du?.readyState==='open'){if(du.bufferedAmount<4e3)du.send(ab)}else if(ws?.readyState===1&&ws.bufferedAmount<4e3)ws.send(ab)})}
   function sendR(o){const d={n:++rs,o};later(()=>{if(dr?.readyState==='open')dr.send(JSON.stringify(d,short));else wsSend(JSON.stringify({t:'r',d},short))})}
   const short=(k,v)=>typeof v==='number'?Math.round(v*1000)/1000:v;
@@ -44,7 +44,8 @@ export function makeNet(H){ // H: room(kod,miejsce), peer(), u(ab), r(obj), left
   async function sig(d){const c=pc;if(!c||!d)return;try{if(d.s){await c.setRemoteDescription(d.s);for(const x of cand.splice(0))await c.addIceCandidate(x);if(d.s.type==='offer'){await c.setLocalDescription(await c.createAnswer());wsSend({t:'sig',d:{s:c.localDescription}})}}
       else if(d.c){if(c.remoteDescription)await c.addIceCandidate(d.c);else cand.push(d.c)}}catch(e){console.info('rtc',e.message)}}
   /* bicie serca idzie też z karty w tle; serwer dostaje je rzadko, żeby nie zasnął w trakcie meczu */
-  let hb=0;setInterval(()=>{if(!room)return;if(peer){sendR({k:'hb',f:Math.round(H.fps())});ping()}if(++hb%20===0)wsSend({t:'hb'})},1000);
+  let path='';async function route(){const c=pc;if(!c||du?.readyState!=='open'){path=c?'WebRTC: '+c.iceConnectionState:'bez WebRTC';return}try{const s=await c.getStats();let p;s.forEach(x=>{if(x.type==='candidate-pair'&&(x.nominated||x.selected)&&x.state==='succeeded')p=x});const a=p&&s.get(p.localCandidateId),b=p&&s.get(p.remoteCandidateId);path=p?`${a?.candidateType}/${b?.candidateType} ${a?.protocol} ${a?.networkType||''}`.trim():''}catch{}}
+  let hb=0;setInterval(()=>{if(!room)return;if(peer){sendR(hb%3?{k:'hb',f:Math.round(H.fps())}:{k:'hb',f:Math.round(H.fps()),d:H.diag()});if(hb%3===0)route();ping()}if(++hb%20===0)wsSend({t:'hb'})},1000);
   addEventListener('pagehide',()=>{if(room)N.leave()});
   Object.assign(N,{sendU,sendR,
     async create(){await N.enter({t:'new'})},async join(c){await N.enter({t:'join',c})},
